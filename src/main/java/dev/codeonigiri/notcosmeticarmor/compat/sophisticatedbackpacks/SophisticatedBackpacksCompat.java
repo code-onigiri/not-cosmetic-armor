@@ -4,8 +4,6 @@ import dev.codeonigiri.notcosmeticarmor.config.CnaConfig;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticStacks;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -14,11 +12,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Shared helpers for the optional Sophisticated Backpacks patch.
  *
- * <p>Nothing here references a Sophisticated Backpacks class - the mod is not a compile dependency,
- * the one object that has to be identified (its {@code "armor"} inventory handler) is looked up
- * reflectively once, and only its identity is ever compared. That also keeps this file safe to load
- * when the mod is missing, which matters because {@code /notcosmeticarmor status} reports the
- * counters unconditionally.
+ * <p>Resolve the handler and item type lazily: {@code /notcosmeticarmor status} reads the counters
+ * even when Sophisticated Backpacks is absent.
  *
  * <p>Sophisticated Backpacks decides which backpack the player "wears" by walking its own inventory
  * handlers. The armor handler is hard wired to {@code Inventory#armor}, which this mod never writes
@@ -32,8 +27,7 @@ public final class SophisticatedBackpacksCompat {
     /** CAR slot index of the chest slot (0 = feet, 1 = legs, 2 = chest, 3 = head). */
     public static final int CHEST = 2;
 
-    /** Every item of this namespace is a backpack of some tier. */
-    private static final String NAMESPACE = "sophisticatedbackpacks";
+    private static final String BACKPACK_CLASS = "net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem";
 
     private static final String PROVIDER_CLASS = "net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider";
     private static final String ARMOR_HANDLER = "armor";
@@ -43,7 +37,8 @@ public final class SophisticatedBackpacksCompat {
     public static final AtomicLong HITS = new AtomicLong();
 
     private static volatile boolean resolved;
-    private static volatile Object armorHandler;
+    private static Object armorHandler;
+    private static Class<?> backpackItem;
 
     private SophisticatedBackpacksCompat() {
     }
@@ -53,13 +48,12 @@ public final class SophisticatedBackpacksCompat {
         return CnaConfig.enabled() && CnaConfig.overrideQueries() && CnaConfig.sophisticatedBackpacksCompat();
     }
 
-    /** True for every tier of the mod's own backpack items. */
+    /** Match PlayerInventoryProvider's instanceof check, including addon tiers but not upgrades. */
     public static boolean isBackpack(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
+        if (!resolved) {
+            resolveArmorHandler();
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return NAMESPACE.equals(id.getNamespace());
+        return backpackItem != null && backpackItem.isInstance(stack.getItem());
     }
 
     /**
@@ -99,6 +93,7 @@ public final class SophisticatedBackpacksCompat {
             return;
         }
         try {
+            backpackItem = Class.forName(BACKPACK_CLASS, false, SophisticatedBackpacksCompat.class.getClassLoader());
             Class<?> providerClass = Class.forName(PROVIDER_CLASS);
             Object provider = providerClass.getMethod("get").invoke(null);
             Object found = providerClass.getMethod("getPlayerInventoryHandler", String.class)
@@ -110,7 +105,7 @@ public final class SophisticatedBackpacksCompat {
                 LOGGER.warn("[notcosmeticarmor] Sophisticated Backpacks is installed but its \"{}\" inventory"
                         + " handler could not be found - cosmetic backpacks will not be openable", ARMOR_HANDLER);
             }
-        } catch (Throwable error) {
+        } catch (ReflectiveOperationException | LinkageError error) {
             LOGGER.warn("[notcosmeticarmor] could not hook into Sophisticated Backpacks", error);
         } finally {
             resolved = true;

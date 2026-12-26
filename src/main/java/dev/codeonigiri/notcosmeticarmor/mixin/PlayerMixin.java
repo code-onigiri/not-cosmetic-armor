@@ -1,16 +1,13 @@
 package dev.codeonigiri.notcosmeticarmor.mixin;
 
 import dev.codeonigiri.notcosmeticarmor.config.CnaConfig;
-import dev.codeonigiri.notcosmeticarmor.core.CosmeticDurability;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticSlots;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticState;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticStacks;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticTick;
 import dev.codeonigiri.notcosmeticarmor.core.QueryGuard;
 import dev.codeonigiri.notcosmeticarmor.core.RealPriority;
-import dev.codeonigiri.notcosmeticarmor.core.TickWindow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PlayerMixin {
     @Inject(method = "getItemBySlot", at = @At("RETURN"), cancellable = true)
     private void notcosmeticarmor$getItemBySlot(EquipmentSlot slot, CallbackInfoReturnable<ItemStack> cir) {
-        if (slot.getType() != EquipmentSlot.Type.ARMOR) {
+        if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) {
             return;
         }
         Player self = (Player) (Object) this;
@@ -65,11 +62,7 @@ public abstract class PlayerMixin {
     }
 
     /**
-     * Damage reducing enchantments (Protection, Feather Falling, ...) are computed from
-     * {@code getArmorSlots()}, and {@code Player} returns the raw {@code Inventory#armor} list there -
-     * it never asks {@code getItemBySlot}. The cosmetic stacks are <em>appended</em> to that list
-     * (not substituted) so that both sets of enchantments add up, the same way the attribute mirror
-     * adds the cosmetic armor's attributes on top of the real ones.
+     * Preserve both layers for callers iterating armor. Enchantments use a separate slot loop in 1.21.
      */
     @Inject(method = "getArmorSlots", at = @At("RETURN"), cancellable = true)
     private void notcosmeticarmor$getArmorSlots(CallbackInfoReturnable<Iterable<ItemStack>> cir) {
@@ -103,36 +96,6 @@ public abstract class PlayerMixin {
         }
         if (merged != null) {
             cir.setReturnValue(merged);
-        }
-    }
-
-    /**
-     * Real armor has to be in place while vanilla applies durability damage, otherwise the tick
-     * window would hand {@code Inventory#hurtArmor} the temporary cosmetic copies and the damage
-     * would be thrown away. The window is restored as soon as {@code hurtArmor} returns.
-     */
-    @Inject(method = "hurtArmor", at = @At("HEAD"))
-    private void notcosmeticarmor$hurtArmorStart(DamageSource source, float amount, CallbackInfo ci) {
-        if (!((Object) this instanceof ServerPlayer player)) {
-            return;
-        }
-        CosmeticState state = CosmeticState.peek(player);
-        if (state != null && state.windowHeld) {
-            TickWindow.close(player, state);
-            state.reopenWindow = true;
-        }
-        CosmeticDurability.hurtArmor(player, source, amount);
-    }
-
-    @Inject(method = "hurtArmor", at = @At("RETURN"))
-    private void notcosmeticarmor$hurtArmorEnd(DamageSource source, float amount, CallbackInfo ci) {
-        if (!((Object) this instanceof ServerPlayer player)) {
-            return;
-        }
-        CosmeticState state = CosmeticState.peek(player);
-        if (state != null && state.reopenWindow) {
-            state.reopenWindow = false;
-            TickWindow.open(player, state);
         }
     }
 

@@ -8,17 +8,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Ticks cosmetic stacks like worn armor.
  *
- * <p>Vanilla only ticks the {@code Inventory#armor} list, so a cosmetic chestplate never sees
- * {@code inventoryTick}/{@code onArmorTick} and modded armor (energy, charge, timers) would stay inert.
- * Forge's {@code IForgeItem#onInventoryTick} accepts a global slot index, and passing
- * {@code items.size() + armorIndex} makes it take the armor branch, including the Forge
- * {@code onArmorTick} hook.
- *
- * <p>This runs on both sides on purpose. Vanilla ticks real armor on the client as well
- * ({@code Player#tick} calls {@code Inventory#tick}), and several mods rely on it: fantasy_ending's
- * chestplate grants {@code mayfly} from its armor tick without checking the side, so a cosmetic copy
- * that is only ticked on the server leaves the client unable to start flying even though the server
- * already allowed it.
+ * <p>Match NeoForge's global inventory slot index on both sides for movement prediction.
  *
  * <p>Moving items (jetpacks, propulsion, ...) call {@code setDeltaMovement} from their tick. For worn
  * armor the client predicts that movement itself, but a cosmetic stack only exists on the server, so
@@ -39,7 +29,7 @@ public final class CosmeticItemTicker {
                 continue;
             }
             Vec3 before = player.getDeltaMovement();
-            cosmetic.getItem().onInventoryTick(cosmetic, player.level(), player, armorBase + i, -1);
+            cosmetic.inventoryTick(player.level(), player, armorBase + i, false);
             if (server && !player.getDeltaMovement().equals(before)) {
                 player.hurtMarked = true;
             }

@@ -1,25 +1,25 @@
 package dev.codeonigiri.notcosmeticarmor.config;
 
 import java.util.List;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Server side configuration. */
 public final class CnaConfig {
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
-    public static final ForgeConfigSpec.BooleanValue ENABLED;
-    public static final ForgeConfigSpec.BooleanValue MIRROR_ATTRIBUTES;
-    public static final ForgeConfigSpec.BooleanValue OVERRIDE_QUERIES;
-    public static final ForgeConfigSpec.BooleanValue INTERLEAVE;
-    public static final ForgeConfigSpec.BooleanValue TICK_COSMETIC_ITEMS;
-    public static final ForgeConfigSpec.BooleanValue COSMETIC_DURABILITY;
-    public static final ForgeConfigSpec.BooleanValue IGNORE_SKIN_FLAG;
-    public static final ForgeConfigSpec.BooleanValue PATCH_PROJECT_E;
-    public static final ForgeConfigSpec.BooleanValue PATCH_SOPHISTICATED_BACKPACKS;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> REAL_PRIORITY_NAMESPACES;
+    public static final ModConfigSpec.BooleanValue ENABLED;
+    public static final ModConfigSpec.BooleanValue MIRROR_ATTRIBUTES;
+    public static final ModConfigSpec.BooleanValue OVERRIDE_QUERIES;
+    public static final ModConfigSpec.BooleanValue INTERLEAVE;
+    public static final ModConfigSpec.BooleanValue TICK_COSMETIC_ITEMS;
+    public static final ModConfigSpec.BooleanValue COSMETIC_DURABILITY;
+    public static final ModConfigSpec.BooleanValue IGNORE_SKIN_FLAG;
+    public static final ModConfigSpec.BooleanValue PATCH_PROJECT_E;
+    public static final ModConfigSpec.BooleanValue PATCH_SOPHISTICATED_BACKPACKS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> REAL_PRIORITY_NAMESPACES;
 
     static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
         builder.comment("Master switch for the whole mod.").push("general");
         ENABLED = builder.define("enabled", true);
@@ -35,7 +35,7 @@ public final class CnaConfig {
                 "  duration of Player#tick, so every query inside the tick (elytra, turtle helmet, mod hooks)",
                 "  sees the cosmetic armor. Nothing is sent to the client and the real armor is restored",
                 "  before the tick ends. Needs mirrorAttributes for the armor value itself.",
-                "tickCosmeticItems: tick cosmetic stacks like worn armor (Forge onArmorTick / inventoryTick).",
+                "tickCosmeticItems: tick cosmetic stacks like worn armor (inventoryTick).",
                 "cosmeticDurability: let the cosmetic armor wear out like worn armor. Every hit that damages the",
                 "  real armor also damages the cosmetic armor of the same slot (same amount, same unbreaking and",
                 "  breaking rules), and the change is written back to Cosmetic Armor Reworked. Only meaningful",
@@ -57,16 +57,13 @@ public final class CnaConfig {
                         "attributes, enchantments and item tick; only the 'what am I wearing' answer changes.",
                         "Default: mekanism (MekaSuit modules). Add a namespace when a mod's armor stops working",
                         "under a cosmetic skin.")
-                .defineListAllowEmpty("realPriorityNamespaces", List.of("mekanism"), o -> o instanceof String);
+                .defineListAllowEmpty("realPriorityNamespaces", List.of("mekanism"), () -> "", o -> o instanceof String);
         builder.pop();
 
         builder.comment(
                 "Compatibility patches for other mods. Each patch is only installed when the mod it",
                 "targets is present; these switches exist to rule the patch out when a mod misbehaves.",
-                "patchProjectE: let ProjectE's gem armor provide flight, step assist and the offensive",
-                "  abilities (chest explosion, helmet zap) from the cosmetic slots. ProjectE reads",
-                "  Inventory#armor directly, which no other layer of this mod touches, so without the",
-                "  patch only the passive effects (auto feeding, damage reduction, ...) work.",
+                "patchProjectE: include gem armor hidden by another item in ProjectE's equipment checks.",
                 "patchSophisticatedBackpacks: let a backpack worn in the cosmetic chest slot be found and",
                 "  opened. Sophisticated Backpacks searches its own inventory handlers and the armor handler",
                 "  reads Inventory#armor directly, so the open key found nothing and silently did nothing.",

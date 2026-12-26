@@ -1044,3 +1044,29 @@ Forge の `patches/net/minecraft/world/item/ItemStack.java.patch` で、
 - この検証環境の ×0.75 の正体は未特定。ダメージ量を語るときは必ず同一条件の差分で語る。
 - `mustEquip` / クールダウン短縮系のアップグレード（マナ・クールダウンオーブ）と、
   呪文の**詠唱時間**がコスメ枠で正しく進むかは未検証（継続詠唱の呪文で確かめる必要がある）。
+
+## §24 1.21.1 NeoForge での装備判定（2.0.0）
+
+1.21.1 では `EnchantmentHelper.runIterationOnEquipment` が各スロットを 1 回だけ読む。
+`getArmorSlots` に追加するだけでは、同じ部位の実装備の Protection が落ちる。
+一方 `CommonHooks.onArmorHurt` も `getItemBySlot` を読むため、そのままではコスメだけが二重に摩耗する。
+エンチャントは退避中の実体と CAR の実体をそれぞれ訪問し、耐久処理中は実装備を返す。
+
+NeoForge 21.1.264 + CAR 1.21.1-v1-neoforge の実クライアント（Xvfb、統合サーバー、ビルド済み jar）で確認。
+防御力は空 0、実ダイヤ胸のみ 8、コスメ金胸のみ 5、両方 13、解除後 0。
+Protection III + II は軽減値 5。`mob_attack` 8 で両方の耐久消費が 2。
+スポーン後 60 tick は無敵なので、サバイバルで入場後 3 秒以上待ち、他の防具がないテスト用ワールドで確認する。
+
+```
+/item replace entity @s armor.chest with minecraft:diamond_chestplate[minecraft:enchantments={levels:{"minecraft:protection":3}}]
+/item replace entity @s weapon.mainhand with minecraft:golden_chestplate[minecraft:enchantments={levels:{"minecraft:protection":2}}]
+/notcosmeticarmor cosmetic chest hand
+/item replace entity @s weapon.mainhand with minecraft:air
+/damage @s 8 minecraft:mob_attack
+/notcosmeticarmor status
+```
+
+ProjectE 1.1.0 のジェムブーツを検出し、Step Assist 切替後に `stepHeight` が 0.6 → 1.0。
+Sophisticated Backpacks 3.26.27.2292 + Core 1.5.53.2551 の `armor` ハンドラはコスメ単独でそのスタックを返し、
+両方にバックパックがある場合は実装備を返した。飛行操作、バックパック GUI、専用サーバーは未検証。
+旧版の fantasy_ending / EndingLib 向けパッチは 1.21.1 の対象外。

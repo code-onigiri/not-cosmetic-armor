@@ -1,5 +1,5 @@
 {
-  description = "Not Cosmetic Armor - Minecraft 1.20.1 Forge mod development environment";
+  description = "Not Cosmetic Armor - Minecraft 1.21.1 NeoForge mod development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -66,11 +66,11 @@
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
 
             shellHook = ''
-              # Forge 1.20.1 needs Java 17. Pin the Gradle Java toolchain to
+              # NeoForge 1.21.1 needs Java 21. Pin the Gradle Java toolchain to
               # the JDK shipped by this shell so no system JDK is required.
               export GRADLE_OPTS="-Dorg.gradle.java.installations.paths=${jdk.home}"
 
-              echo "Not Cosmetic Armor dev shell (Minecraft 1.20.1, Forge 47.4.28, Java 17)"
+              echo "Not Cosmetic Armor dev shell (Minecraft 1.21.1, NeoForge, Java 21)"
               echo "  Java:   $(java -version 2>&1 | head -n 1)"
               echo "  build:  ./gradlew build"
               echo "  jar:    build/libs/"
@@ -79,7 +79,7 @@
           };
         in
         {
-          default = mkDevShell pkgs.jdk17;
+          default = mkDevShell pkgs.jdk21;
         });
 
       formatter = forAllSystems (system:

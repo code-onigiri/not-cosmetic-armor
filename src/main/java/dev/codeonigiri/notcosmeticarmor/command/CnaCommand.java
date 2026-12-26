@@ -1,14 +1,12 @@
 package dev.codeonigiri.notcosmeticarmor.command;
 
 import dev.codeonigiri.notcosmeticarmor.car.CarBridge;
-import dev.codeonigiri.notcosmeticarmor.compat.endinglib.EndingLibCompat;
 import dev.codeonigiri.notcosmeticarmor.compat.projecte.ProjectECompat;
 import dev.codeonigiri.notcosmeticarmor.compat.sophisticatedbackpacks.SophisticatedBackpacksCompat;
 import dev.codeonigiri.notcosmeticarmor.config.CnaConfig;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticSlots;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticState;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticStacks;
-import dev.codeonigiri.notcosmeticarmor.core.RealPriority;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -24,8 +22,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * {@code /notcosmeticarmor status} for debugging, plus {@code /notcosmeticarmor cosmetic} to place a
@@ -80,7 +78,6 @@ public final class CnaCommand {
                     .append(" probe=").append(state != null && state.probe)
                     .append('\n');
             out.append("  carInv: ").append(CarBridge.describe(player.getUUID())).append('\n');
-            out.append("  fantasyEnding: ").append(EndingLibCompat.describe(player)).append('\n');
             out.append("  projectE: patch=").append(CnaConfig.projectECompat())
                     .append(" calls=").append(ProjectECompat.CALLS.get())
                     .append(" hits=").append(ProjectECompat.HITS.get())
@@ -89,13 +86,13 @@ public final class CnaCommand {
                     .append(" calls=").append(SophisticatedBackpacksCompat.CALLS.get())
                     .append(" hits=").append(SophisticatedBackpacksCompat.HITS.get())
                     .append('\n');
-            AttributeInstance step = player.getAttribute(ForgeMod.STEP_HEIGHT_ADDITION.get());
+            AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
             out.append("  stepHeight=").append(step == null ? "n/a" : step.getValue());
             if (step != null) {
                 for (AttributeModifier modifier : step.getModifiers()) {
-                    out.append(" [").append(modifier.getName()).append(' ')
-                            .append(modifier.getAmount()).append(' ')
-                            .append(modifier.getOperation()).append(']');
+                    out.append(" [").append(modifier.id()).append(' ')
+                            .append(modifier.amount()).append(' ')
+                            .append(modifier.operation()).append(']');
                 }
             }
             out.append('\n');
@@ -103,13 +100,15 @@ public final class CnaCommand {
                 ItemStack real = player.getInventory().armor.get(i);
                 ItemStack cosmetic = CosmeticStacks.get(player, i);
                 int applied = state == null ? 0 : state.applied[i].size();
+                int[] fromItem = {0};
+                cosmetic.forEachModifier(CosmeticSlots.byIndex(i), (attribute, modifier) -> fromItem[0]++);
                 out.append("  ").append(CosmeticSlots.byIndex(i).getName())
                         .append(": real=").append(name(real))
                         .append(" cosmetic=").append(name(cosmetic))
                         .append(" modifiers=").append(applied)
-                        .append(" fromItem=").append(cosmetic.isEmpty() ? 0
-                                : cosmetic.getAttributeModifiers(CosmeticSlots.byIndex(i)).size())
-                        .append(" query=").append(RealPriority.prefersReal(real, cosmetic) ? "real" : "cosmetic")
+                        .append(" fromItem=").append(fromItem[0])
+                        .append(" query=").append(!cosmetic.isEmpty() && player.getItemBySlot(CosmeticSlots.byIndex(i)) == cosmetic
+                                ? "cosmetic" : "real")
                         .append('\n');
             }
         }
@@ -204,8 +203,9 @@ public final class CnaCommand {
         if (stack.isDamageableItem()) {
             base += " dmg=" + stack.getDamageValue() + "/" + stack.getMaxDamage();
         }
-        if (stack.hasTag()) {
-            base += " nbt=" + stack.getTag().getAllKeys();
+        var patch = stack.getComponentsPatch();
+        if (!patch.isEmpty()) {
+            base += " components=" + patch.entrySet().stream().map(entry -> entry.getKey().toString()).toList();
         }
         return base;
     }

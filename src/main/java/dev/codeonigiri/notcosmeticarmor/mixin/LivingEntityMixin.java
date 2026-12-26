@@ -1,6 +1,12 @@
 package dev.codeonigiri.notcosmeticarmor.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.codeonigiri.notcosmeticarmor.core.CosmeticDurability;
 import dev.codeonigiri.notcosmeticarmor.core.CosmeticState;
+import dev.codeonigiri.notcosmeticarmor.core.TickWindow;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +29,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+    // NeoForge's armor hurt hook asks getItemBySlot, not Inventory.armor. Give it the real
+    // stacks even outside the tick window or it damages the cosmetic twice and skips the real one.
+    @WrapMethod(method = "doHurtEquipment")
+    private void notcosmeticarmor$damageEquipment(DamageSource source, float amount, EquipmentSlot[] slots,
+            Operation<Void> original) {
+        if (!((Object) this instanceof ServerPlayer player)) {
+            original.call(source, amount, slots);
+            return;
+        }
+        CosmeticState state = CosmeticState.of(player);
+        boolean reopen = state.windowHeld;
+        boolean previous = state.bookkeeping;
+        TickWindow.close(player, state);
+        state.bookkeeping = true;
+        try {
+            original.call(source, amount, slots);
+            CosmeticDurability.hurtArmor(player, source, amount, slots);
+        } finally {
+            state.bookkeeping = previous;
+            if (reopen) {
+                TickWindow.open(player, state);
+            }
+        }
+    }
+
     @Inject(method = "detectEquipmentUpdates", at = @At("HEAD"), cancellable = true)
     private void notcosmeticarmor$beforeDetectEquipmentUpdates(CallbackInfo ci) {
         if (!((Object) this instanceof ServerPlayer player)) {

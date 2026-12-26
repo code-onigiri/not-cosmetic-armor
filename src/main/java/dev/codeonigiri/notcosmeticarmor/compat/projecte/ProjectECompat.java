@@ -1,22 +1,23 @@
 package dev.codeonigiri.notcosmeticarmor.compat.projecte;
 
 import dev.codeonigiri.notcosmeticarmor.config.CnaConfig;
+import dev.codeonigiri.notcosmeticarmor.core.CosmeticStacks;
+import dev.codeonigiri.notcosmeticarmor.core.CosmeticState;
+import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import java.util.function.Predicate;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Shared helpers for the optional ProjectE patch. Nothing here references a ProjectE class, so this
  * file is safe to load even when the mod is missing.
  */
 public final class ProjectECompat {
-    /** Namespace of the armour pieces whose abilities ProjectE only checks against the real slots. */
-    private static final String PROJECTE_NAMESPACE = "projecte";
-    private static final String GEM_ARMOR_PREFIX = "gem_";
+    public static final String GET_ITEM_BY_SLOT = "Lnet/minecraft/world/entity/player/Player;"
+            + "getItemBySlot(Lnet/minecraft/world/entity/EquipmentSlot;)Lnet/minecraft/world/item/ItemStack;";
 
     /** Diagnostic counters exposed by {@code /notcosmeticarmor status}. */
     public static final AtomicLong CALLS = new AtomicLong();
@@ -31,31 +32,31 @@ public final class ProjectECompat {
     }
 
     /**
-     * Runs {@code checker} over the stacks that {@code Player#getItemBySlot} reports for the armor
-     * slots. Going through {@code getItemBySlot} (instead of reading our own cosmetic stacks) keeps
-     * the identity comparisons ProjectE does - {@code GemFeet#canProvideFlight} compares the stack it
-     * was handed with {@code player.getItemBySlot(FEET)} by reference - working.
+     * A real-priority piece can hide a cosmetic gem and vice versa. Return the actual stack, not
+     * a tick-window copy: the key packet writes the step assist and night vision components to it.
      */
-    public static boolean anyWorn(Player player, Predicate<ItemStack> checker) {
+    public static ItemStack gemSlot(Player player, EquipmentSlot slot) {
+        if (!active()) {
+            return player.getItemBySlot(slot);
+        }
         CALLS.incrementAndGet();
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            if (slot.getType() != EquipmentSlot.Type.ARMOR) {
-                continue;
-            }
-            ItemStack worn = player.getItemBySlot(slot);
-            if (!worn.isEmpty() && checker.test(worn)) {
-                HITS.incrementAndGet();
-                return true;
-            }
+        int index = slot.getIndex();
+        ItemStack cosmetic = CosmeticStacks.get(player, index);
+        if (cosmetic.isEmpty()) {
+            return player.getItemBySlot(slot);
         }
-        return false;
-    }
-
-    public static boolean isGemArmor(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(cosmetic.getItem());
+        if (id.getNamespace().equals("projecte") && id.getPath().equals(switch (slot) {
+            case HEAD -> "gem_helmet";
+            case CHEST -> "gem_chestplate";
+            case LEGS -> "gem_leggings";
+            case FEET -> "gem_boots";
+            default -> "";
+        })) {
+            HITS.incrementAndGet();
+            return cosmetic;
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return PROJECTE_NAMESPACE.equals(id.getNamespace()) && id.getPath().startsWith(GEM_ARMOR_PREFIX);
+        CosmeticState state = player instanceof ServerPlayer server ? CosmeticState.peek(server) : null;
+        return state != null && state.windowHeld ? state.windowReal[index] : player.getInventory().armor.get(index);
     }
 }

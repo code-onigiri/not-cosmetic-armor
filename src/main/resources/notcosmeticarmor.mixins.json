@@ -2,9 +2,9 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "dev.codeonigiri.notcosmeticarmor.mixin",
-  "compatibilityLevel": "JAVA_17",
-  "refmap": "notcosmeticarmor.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "EnchantmentHelperMixin",
     "LivingEntityMixin",
     "PlayerMixin"
   ],

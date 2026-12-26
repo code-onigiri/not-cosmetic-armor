@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 — Minecraft 1.21.1
+
+- NeoForge 21.1.264、Java 21、Cosmetic Armor Reworked 1.21.1-v1-neoforge 向けに移植。
+- 属性・エンチャントの合算、耐久消費、装備 tick、`status` を 1.21.1 の装備とデータコンポーネントに対応。
+- ProjectE と Sophisticated Backpacks の連携を更新。1.20.1 Forge 専用の fantasy_ending / EndingLib 連携は対象外。
+
 ## 1.6.1 — 2026-10-26
 
 挙動の変更はありません（検証とドキュメントのみ）。属性にならない Apotheosis のアフィックスと、

@@ -2,8 +2,7 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "dev.codeonigiri.notcosmeticarmor.compat.sophisticatedbackpacks.mixin",
-  "compatibilityLevel": "JAVA_17",
-  "refmap": "notcosmeticarmor.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "plugin": "dev.codeonigiri.notcosmeticarmor.compat.sophisticatedbackpacks.SophisticatedBackpacksMixinPlugin",
   "mixins": [
     "PlayerInventoryHandlerMixin"

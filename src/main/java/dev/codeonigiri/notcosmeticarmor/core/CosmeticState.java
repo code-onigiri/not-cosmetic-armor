@@ -4,9 +4,10 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -41,9 +42,6 @@ public final class CosmeticState {
     /** Real armor stacks parked while the tick window is open. */
     public final ItemStack[] windowReal = new ItemStack[CosmeticSlots.COUNT];
 
-    /** True while {@code Player#hurtArmor} temporarily restored the real armor out of the window. */
-    public boolean reopenWindow;
-
     /** Debug switch for the {@code /notcosmeticarmor probe} command. */
     public boolean probe;
 
@@ -51,7 +49,7 @@ public final class CosmeticState {
     public final ItemStack[] lastCosmetic = new ItemStack[CosmeticSlots.COUNT];
 
     /** Attribute modifiers currently injected for the cosmetic stack of each slot. */
-    public final Multimap<Attribute, AttributeModifier>[] applied = newAppliers();
+    public final Multimap<Holder<Attribute>, ResourceLocation>[] applied = newAppliers();
 
     private CosmeticState() {
         for (int i = 0; i < CosmeticSlots.COUNT; i++) {
@@ -61,8 +59,8 @@ public final class CosmeticState {
     }
 
     @SuppressWarnings("unchecked")
-    private Multimap<Attribute, AttributeModifier>[] newAppliers() {
-        Multimap<Attribute, AttributeModifier>[] array = new Multimap[CosmeticSlots.COUNT];
+    private Multimap<Holder<Attribute>, ResourceLocation>[] newAppliers() {
+        Multimap<Holder<Attribute>, ResourceLocation>[] array = new Multimap[CosmeticSlots.COUNT];
         for (int i = 0; i < array.length; i++) {
             array[i] = ArrayListMultimap.create();
         }

@@ -15,8 +15,8 @@ body:
     id: versions
     attributes:
       label: バージョン
-      description: Minecraft / Forge / 本 MOD / Cosmetic Armor Reworked
-      placeholder: 1.20.1 / 47.4.28 / 1.6.1 / 1.20.1-v1a
+      description: Minecraft / NeoForge / 本 MOD / Cosmetic Armor Reworked
+      placeholder: 1.21.1 / 21.1.264 / 2.0.0 / 1.21.1-v1-neoforge
     validations:
       required: true
   - type: textarea

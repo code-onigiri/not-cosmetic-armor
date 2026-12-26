@@ -2,11 +2,11 @@ package dev.codeonigiri.notcosmeticarmor.client;
 
 import dev.codeonigiri.notcosmeticarmor.NotCosmeticArmor;
 import dev.codeonigiri.notcosmeticarmor.core.QueryGuard;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
 /**
  * Keeps our read view out of the way while Cosmetic Armor Reworked is drawing a player.
@@ -16,10 +16,7 @@ import net.minecraftforge.fml.common.Mod;
  * {@link EventPriority#LOW} on the post event). Running at {@link EventPriority#LOWEST} puts us after
  * both, so the window we observe is exactly the window CAR set up.
  */
-@Mod.EventBusSubscriber(
-        modid = NotCosmeticArmor.MOD_ID,
-        value = Dist.CLIENT,
-        bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = NotCosmeticArmor.MOD_ID, value = Dist.CLIENT)
 public final class ClientRenderGuard {
     private ClientRenderGuard() {
     }
